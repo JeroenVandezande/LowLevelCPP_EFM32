@@ -10,6 +10,7 @@ target_sources(
     LowLevelCPP_EFM32
     INTERFACE
         ${CMAKE_CURRENT_SOURCE_DIR}/Devices/ADCs/EFM32ADC.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/Devices/ADCs/EFM32IADC.h
         ${CMAKE_CURRENT_SOURCE_DIR}/Devices/DACs/EFM32DAC.h
         ${CMAKE_CURRENT_SOURCE_DIR}/Devices/I2CControllers/EFM32I2CAccess.h
         ${CMAKE_CURRENT_SOURCE_DIR}/Devices/PIOs/EFM32IOPin.h

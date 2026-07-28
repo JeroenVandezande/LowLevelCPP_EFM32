@@ -13,12 +13,14 @@ repository contains only EFM32-specific implementations.
 * `EFM32I2CAccess`: blocking, polled controller-mode I2C adapter using `em_i2c`.
 * `EFM32SPIAccess`: blocking USART-SPI adapter using `em_usart`, with
   `IOPIN`-based chip selection and an optional mode callback.
-* `EFM32ADC`: legacy ADC adapter using `em_adc`.
+* `EFM32ADC`: adapter for the classic ADC peripheral using `ADC_TypeDef` and
+  `em_adc`.
+* `EFM32IADC`: adapter for the newer Incremental ADC peripheral using
+  `IADC_TypeDef` and `em_iadc`.
 * `EFM32DAC` and `EFM32VDAC`: DAC adapters using `em_dac` and `em_vdac`.
 
 The application remains responsible for enabling clocks, routing pins, and
-initializing peripherals. Series 2 IADC and EUSART peripherals are not yet
-wrapped.
+initializing peripherals. Series 2 EUSART peripherals are not yet wrapped.
 
 ## Requirements
 
@@ -77,6 +79,7 @@ Include only the adapters supported by the selected EFM32 device:
 
 ```cpp
 #include "EFM32ADC.h"
+#include "EFM32IADC.h"
 #include "EFM32DAC.h"
 #include "EFM32I2CAccess.h"
 #include "EFM32IOPin.h"
@@ -118,3 +121,37 @@ LowLevelEmbedded::EFM32ADC<uint16_t> adc(
 
 The callback example applies to devices with `ADC_SingleInput_TypeDef`.
 Series 1 devices using `posSel`/`negSel` should set those fields instead.
+
+On devices with the newer IADC peripheral, configure and initialize single
+conversion mode once in the application. The adapter callback maps each
+logical channel to an `IADC_SingleInput_t`. Configure the single-conversion
+result as right-aligned, matching `IADC_INITSINGLE_DEFAULT`:
+
+```cpp
+bool ConfigureIADCChannel(
+    IADC_SingleInput_t& input,
+    uint8_t channel,
+    void*)
+{
+    static constexpr IADC_PosInput_t inputs[] = {
+        iadcPosInputPortAPin0,
+        iadcPosInputPortAPin1,
+    };
+    if (channel >= sizeof(inputs) / sizeof(inputs[0]))
+    {
+        return false;
+    }
+
+    input.posInput = inputs[channel];
+    input.negInput = iadcNegInputGnd;
+    return true;
+}
+
+IADC_SingleInput_t singleInput = IADC_SINGLEINPUT_DEFAULT;
+LowLevelEmbedded::EFM32IADC<uint16_t> iadc(
+    IADC0, singleInput, ConfigureIADCChannel, 1.21F, 12, 2);
+```
+
+`EFM32ADC` and `EFM32IADC` are separate because they represent different
+hardware peripherals and EMLIB APIs. Neither name implies that one must replace
+the other on a device that provides the classic ADC.
