@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <limits>
 
+#if defined(I2C_COUNT) && (I2C_COUNT > 0)
+
 namespace LowLevelEmbedded
 {
     class EFM32I2CAccess final : public II2CAccess
@@ -186,3 +188,5 @@ namespace LowLevelEmbedded
         I2C_TransferReturn_TypeDef last_result_ = i2cTransferDone;
     };
 } // namespace LowLevelEmbedded
+
+#endif

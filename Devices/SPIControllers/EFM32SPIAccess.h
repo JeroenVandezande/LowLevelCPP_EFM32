@@ -8,6 +8,8 @@
 #include <cstdint>
 #include <span>
 
+#if defined(USART_COUNT) && (USART_COUNT > 0)
+
 namespace LowLevelEmbedded
 {
     class EFM32SPIAccess final : public ISPIAccess
@@ -220,3 +222,5 @@ namespace LowLevelEmbedded
         bool last_transfer_succeeded_ = true;
     };
 } // namespace LowLevelEmbedded
+
+#endif
