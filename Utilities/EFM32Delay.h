@@ -7,6 +7,11 @@
 #include <functional>
 #include <utility>
 
+#if defined(__has_include) && __has_include("sl_sleeptimer.h")
+#include "sl_sleeptimer.h"
+#define LOWLEVELCPP_EFM32_HAS_SLEEPTIMER 1
+#endif
+
 namespace LowLevelEmbedded::EFM32
 {
     namespace Detail
@@ -92,4 +97,17 @@ namespace LowLevelEmbedded::EFM32
         };
         return true;
     }
+
+#if defined(LOWLEVELCPP_EFM32_HAS_SLEEPTIMER)
+    inline void InitDelays()
+    {
+        static_cast<void>(InitDelays([]()
+        {
+            return sl_sleeptimer_tick_to_ms(
+                sl_sleeptimer_get_tick_count());
+        }));
+    }
+#endif
 } // namespace LowLevelEmbedded::EFM32
+
+#undef LOWLEVELCPP_EFM32_HAS_SLEEPTIMER
