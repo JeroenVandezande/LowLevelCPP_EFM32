@@ -1,2 +1,120 @@
 # LowLevelCPP_EFM32
-A Silicon Labs EFM32 MCU Package for the LowLevelCPPClasses Library
+
+[![CPM.cmake ready](https://img.shields.io/badge/CPM.cmake-ready-blue.svg)](https://github.com/cpm-cmake/CPM.cmake)
+
+Silicon Labs emlib adapters for
+[LowLevelCPPClasses](https://github.com/JeroenVandezande/LowLevelCPPClasses).
+The generic interfaces and device drivers remain in the core package; this
+repository contains only EFM32-specific implementations.
+
+## Implementations
+
+* `EFM32IOPin` and `EFM32IOInvertedPin`: GPIO adapters using `em_gpio`.
+* `EFM32I2CAccess`: blocking, polled controller-mode I2C adapter using `em_i2c`.
+* `EFM32SPIAccess`: blocking USART-SPI adapter using `em_usart`, with
+  `IOPIN`-based chip selection and an optional mode callback.
+* `EFM32ADC`: legacy ADC adapter using `em_adc`.
+* `EFM32DAC` and `EFM32VDAC`: DAC adapters using `em_dac` and `em_vdac`.
+
+The application remains responsible for enabling clocks, routing pins, and
+initializing peripherals. Series 2 IADC and EUSART peripherals are not yet
+wrapped.
+
+## Requirements
+
+* A C++20-compatible compiler
+* CMake 3.31.6 or newer when resolving LowLevelCPPClasses
+* LowLevelCPPClasses
+* Silicon Labs Gecko SDK emlib and the selected device headers
+
+## Add with CPM.cmake
+
+```cmake
+if (NOT COMMAND CPMAddPackage)
+    set(CPM_VERSION 0.43.1)
+    message("Downloading CPM Package Manager version ${CPM_VERSION}")
+    file(
+        DOWNLOAD
+        https://github.com/cpm-cmake/CPM.cmake/releases/download/v${CPM_VERSION}/CPM.cmake
+        ${CMAKE_CURRENT_BINARY_DIR}/CPM_${CPM_VERSION}.cmake
+    )
+    include("${CMAKE_CURRENT_BINARY_DIR}/CPM_${CPM_VERSION}.cmake")
+endif()
+
+CPMAddPackage("gh:JeroenVandezande/LowLevelCPPClasses@3.9.0")
+
+CPMAddPackage(
+    NAME LowLevelCPP_EFM32
+    GITHUB_REPOSITORY JeroenVandezande/LowLevelCPP_EFM32
+    GIT_TAG main
+)
+
+target_link_libraries(your_target
+    PRIVATE
+        LowLevelCPP::EFM32
+)
+```
+
+There is no EFM32 package release tag yet, so this example tracks `main`.
+Replace it with a release tag when one becomes available. The Gecko SDK remains
+an application-provided dependency.
+
+## Local CMake integration
+
+```cmake
+add_subdirectory(path/to/LowLevelCPPClasses)
+add_subdirectory(path/to/LowLevelCPP_EFM32)
+
+target_link_libraries(your_target
+    PRIVATE
+        LowLevelCPP::EFM32
+)
+```
+
+## Usage
+
+Include only the adapters supported by the selected EFM32 device:
+
+```cpp
+#include "EFM32ADC.h"
+#include "EFM32DAC.h"
+#include "EFM32I2CAccess.h"
+#include "EFM32IOPin.h"
+#include "EFM32SPIAccess.h"
+```
+
+An inverted pin is the natural representation of a typical active-low SPI chip
+select:
+
+```cpp
+LowLevelEmbedded::EFM32IOInvertedPin display_cs(gpioPortA, 4);
+LowLevelEmbedded::EFM32SPIAccess spi(USART0, &display_cs);
+```
+
+ADC input selection differs between EFM32 families. Supply a callback that maps
+the generic channel number to the appropriate fields in
+`ADC_InitSingle_TypeDef`:
+
+```cpp
+bool ConfigureADCChannel(
+    ADC_InitSingle_TypeDef& configuration,
+    uint8_t channel,
+    void*)
+{
+    if (channel > 7)
+    {
+        return false;
+    }
+
+    configuration.input = static_cast<ADC_SingleInput_TypeDef>(
+        static_cast<unsigned int>(adcSingleInputCh0) + channel);
+    return true;
+}
+
+ADC_InitSingle_TypeDef single = ADC_INITSINGLE_DEFAULT;
+LowLevelEmbedded::EFM32ADC<uint16_t> adc(
+    ADC0, single, ConfigureADCChannel, 1.25F);
+```
+
+The callback example applies to devices with `ADC_SingleInput_TypeDef`.
+Series 1 devices using `posSel`/`negSel` should set those fields instead.
