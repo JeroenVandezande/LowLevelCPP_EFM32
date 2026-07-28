@@ -43,7 +43,7 @@ if (NOT COMMAND CPMAddPackage)
     include("${CMAKE_CURRENT_BINARY_DIR}/CPM_${CPM_VERSION}.cmake")
 endif()
 
-CPMAddPackage("gh:JeroenVandezande/LowLevelCPPClasses@3.9.0")
+CPMAddPackage("gh:JeroenVandezande/LowLevelCPPClasses@4.0.0")
 
 CPMAddPackage(
     NAME LowLevelCPP_EFM32
@@ -60,6 +60,11 @@ target_link_libraries(your_target
 There is no EFM32 package release tag yet, so this example tracks `main`.
 Replace it with a release tag when one becomes available. The Gecko SDK remains
 an application-provided dependency.
+
+LowLevelCPPClasses v4 uses UnitsNet-CPP quantities for ADC and DAC voltages.
+Pass the converter reference as `ElectricPotential::from_volts(...)`;
+`ReadVoltage()` returns an `ElectricPotential`, while raw converter values
+remain integer counts.
 
 ## Local CMake integration
 
@@ -116,7 +121,10 @@ bool ConfigureADCChannel(
 
 ADC_InitSingle_TypeDef single = ADC_INITSINGLE_DEFAULT;
 LowLevelEmbedded::EFM32ADC<uint16_t> adc(
-    ADC0, single, ConfigureADCChannel, 1.25F);
+    ADC0,
+    single,
+    ConfigureADCChannel,
+    unitsnet_cpp::ElectricPotential::from_volts(1.25f));
 ```
 
 The callback example applies to devices with `ADC_SingleInput_TypeDef`.
@@ -149,9 +157,32 @@ bool ConfigureIADCChannel(
 
 IADC_SingleInput_t singleInput = IADC_SINGLEINPUT_DEFAULT;
 LowLevelEmbedded::EFM32IADC<uint16_t> iadc(
-    IADC0, singleInput, ConfigureIADCChannel, 1.21F, 12, 2);
+    IADC0,
+    singleInput,
+    ConfigureIADCChannel,
+    unitsnet_cpp::ElectricPotential::from_volts(1.21f),
+    12,
+    2);
 ```
 
 `EFM32ADC` and `EFM32IADC` are separate because they represent different
 hardware peripherals and EMLIB APIs. Neither name implies that one must replace
 the other on a device that provides the classic ADC.
+
+## Delay initialization
+
+After clock and system-tick initialization, pass the application or RTOS
+millisecond counter:
+
+```cpp
+#include "EFM32Delay.h"
+
+LowLevelEmbedded::EFM32::InitDelays([] {
+    return ApplicationMillisecondsSinceStartup();
+});
+```
+
+This initializes all three shared LowLevelCPPClasses callbacks. Microsecond
+delays use the CMSIS DWT cycle counter, with a SysTick fallback on Cortex-M0
+devices. A tick provider is required because EMLIB itself does not define one
+universal uptime source for every EFM32 family and SDK generation.

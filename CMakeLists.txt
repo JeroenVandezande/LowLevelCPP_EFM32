@@ -15,6 +15,7 @@ target_sources(
         ${CMAKE_CURRENT_SOURCE_DIR}/Devices/I2CControllers/EFM32I2CAccess.h
         ${CMAKE_CURRENT_SOURCE_DIR}/Devices/PIOs/EFM32IOPin.h
         ${CMAKE_CURRENT_SOURCE_DIR}/Devices/SPIControllers/EFM32SPIAccess.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/Utilities/EFM32Delay.h
 )
 
 target_include_directories(
@@ -25,6 +26,7 @@ target_include_directories(
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Devices/I2CControllers>
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Devices/PIOs>
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Devices/SPIControllers>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Utilities>
 )
 
 if(NOT TARGET LowLevelEmbedded)
@@ -42,7 +44,7 @@ if(NOT TARGET LowLevelEmbedded)
     CPMAddPackage(
         NAME LowLevelCPPClasses
         GITHUB_REPOSITORY JeroenVandezande/LowLevelCPPClasses
-        GIT_TAG v3.9.0
+        GIT_TAG v4.0.0
     )
 endif()
 

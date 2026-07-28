@@ -26,7 +26,7 @@ namespace LowLevelEmbedded
             ADC_TypeDef* adc,
             const ADC_InitSingle_TypeDef& single_configuration,
             ConfigureChannelCallback configure_channel,
-            float reference_voltage,
+            unitsnet_cpp::ElectricPotential reference_voltage,
             uint8_t resolution_bits = 12,
             uint8_t max_channels = 8,
             uint32_t max_poll_iterations = 100000,
@@ -100,11 +100,12 @@ namespace LowLevelEmbedded
             return max_channels_;
         }
 
-        float ReadVoltage(uint8_t channel) override
+        unitsnet_cpp::ElectricPotential ReadVoltage(uint8_t channel) override
         {
             const ValueT result = ReadADC(channel);
-            return static_cast<float>(result) * reference_voltage_ /
-                static_cast<float>(max_adc_value_);
+            return unitsnet_cpp::ElectricPotential::from_volts(
+                static_cast<float>(result) * reference_voltage_.volts() /
+                static_cast<float>(max_adc_value_));
         }
 
         IADCChannel<ValueT>* CreateChannelObject(uint8_t channel) override
@@ -122,7 +123,8 @@ namespace LowLevelEmbedded
             return adc_;
         }
 
-        void SetReferenceVoltage(float reference_voltage)
+        void SetReferenceVoltage(
+            unitsnet_cpp::ElectricPotential reference_voltage)
         {
             reference_voltage_ = reference_voltage;
         }
@@ -137,7 +139,7 @@ namespace LowLevelEmbedded
         ADC_InitSingle_TypeDef single_configuration_;
         ConfigureChannelCallback configure_channel_;
         void* callback_context_;
-        float reference_voltage_;
+        unitsnet_cpp::ElectricPotential reference_voltage_;
         uint8_t resolution_bits_;
         uint8_t max_channels_;
         uint32_t max_poll_iterations_;
