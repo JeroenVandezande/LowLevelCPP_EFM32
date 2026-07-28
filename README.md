@@ -171,18 +171,29 @@ the other on a device that provides the classic ADC.
 
 ## Delay initialization
 
-After clock and system-tick initialization, pass the application or RTOS
-millisecond counter:
+When the Gecko SDK sleeptimer service is present, initialize the normal
+Silicon Labs time base after clocks and platform services have started:
 
 ```cpp
 #include "EFM32Delay.h"
 
-LowLevelEmbedded::EFM32::InitDelays([] {
-    return ApplicationMillisecondsSinceStartup();
-});
+LowLevelEmbedded::EFM32::InitDelays();
 ```
+
+The no-argument overload uses `sl_sleeptimer_get_tick_count()` and converts its
+ticks to milliseconds. Its millisecond delay uses
+`sl_sleeptimer_delay_millisecond()`. To use an RTOS, an older EMLIB project, or
+application-owned timing functions, pass both providers:
+
+```cpp
+LowLevelEmbedded::EFM32::InitDelays(
+    ApplicationMillisecondsSinceStartup,
+    ApplicationDelayMilliseconds);
+```
+
+Passing only the uptime provider installs a blocking millisecond delay based
+on that counter. Supplying both callbacks allows an RTOS delay to yield.
 
 This initializes all three shared LowLevelCPPClasses callbacks. Microsecond
 delays use the CMSIS DWT cycle counter, with a SysTick fallback on Cortex-M0
-devices. A tick provider is required because EMLIB itself does not define one
-universal uptime source for every EFM32 family and SDK generation.
+devices.

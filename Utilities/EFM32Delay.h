@@ -77,35 +77,55 @@ namespace LowLevelEmbedded::EFM32
      * The provider must return milliseconds since startup and must already be
      * running. Call this after clock and tick initialization.
      */
-    inline bool InitDelays(std::function<uint32_t()> millisecondsSinceStartup)
+    inline bool InitDelays(
+        std::function<uint32_t()> millisecondsSinceStartup,
+        std::function<void(uint32_t)> delayMilliseconds)
     {
-        if (!millisecondsSinceStartup)
+        if (!millisecondsSinceStartup || !delayMilliseconds)
         {
             return false;
         }
 
         Detail::InitCycleCounter();
         Utility::millis = std::move(millisecondsSinceStartup);
+        Utility::Delay_ms = std::move(delayMilliseconds);
         Utility::Delay_us = Detail::DelayMicroseconds;
-        Utility::Delay_ms = [](uint32_t milliseconds)
+        return true;
+    }
+
+    inline bool InitDelays(std::function<uint32_t()> millisecondsSinceStartup)
+    {
+        return InitDelays(
+            std::move(millisecondsSinceStartup),
+            [](uint32_t milliseconds)
         {
             const uint32_t start = Utility::millis();
             while (static_cast<uint32_t>(Utility::millis() - start) <
                    milliseconds)
             {
             }
-        };
-        return true;
+        });
     }
 
 #if defined(LOWLEVELCPP_EFM32_HAS_SLEEPTIMER)
-    inline void InitDelays()
+    inline bool InitDelays()
     {
-        static_cast<void>(InitDelays([]()
-        {
-            return sl_sleeptimer_tick_to_ms(
-                sl_sleeptimer_get_tick_count());
-        }));
+        return InitDelays(
+            []()
+            {
+                return sl_sleeptimer_tick_to_ms(
+                    sl_sleeptimer_get_tick_count());
+            },
+            [](uint32_t milliseconds)
+            {
+                while (milliseconds > UINT16_MAX)
+                {
+                    sl_sleeptimer_delay_millisecond(UINT16_MAX);
+                    milliseconds -= UINT16_MAX;
+                }
+                sl_sleeptimer_delay_millisecond(
+                    static_cast<uint16_t>(milliseconds));
+            });
     }
 #endif
 } // namespace LowLevelEmbedded::EFM32
